@@ -98,7 +98,7 @@ docker run --rm -it \
 
 ## 数据处理脚本
 
-脚本位于子模块的 `scripts/`。CMake 注册了 GUI 和 `data_gen_bags.py`；内参标定及视频导出脚本通过系统 Python 直接执行。
+脚本位于子模块的 `scripts/`。CMake 注册了 GUI、`data_gen_bags.py` 和 `calibrate_extrinsics.py`；内参标定及视频导出脚本通过系统 Python 直接执行。
 
 | 脚本 | 当前用途与状态 |
 |---|---|
@@ -106,6 +106,7 @@ docker run --rm -it \
 | `data_export_videos.py` | 按 35 ms 阈值配对相机和声呐显示图，导出视频与配对 CSV；路径在代码中设置 |
 | `data_gen_bags.py` | 填充内参、按时间戳配对原始声光数据，转换为 GUI 使用的 SonarImage 消息并生成新 bag |
 | `sonar_calibration_gui.py` | 人工标注声学点并进行逐帧外参估计 |
+| `calibrate_extrinsics.py` | 读取一个或多个 GUI 标注目录的 Good 帧，复用现有求解器联合估计外参并导出 YAML |
 
 内参标定示例（先检查脚本中的输入目录、输出目录、话题和板参数）：
 
@@ -124,7 +125,7 @@ mkdir -p /jl/tmp
 
 ```bash
 rosrun imaging_sonar_calibration data_gen_bags.py \
-  /jl/data/sonar_camera_20261203 \
+  /jl/data/sonar_camera_20261203/sonar_camera_20261203_193428_224.bag \
   --camera-info "$(rospack find imaging_sonar_calibration)/config/camera_640x480_underwater.yaml" \
   --output-dir /jl/data/sonar_camera_20261203/convert_bag \
   --slop-ms 35
@@ -156,15 +157,26 @@ rosrun imaging_sonar_calibration data_gen_bags.py \
 
 ```bash
 rosrun imaging_sonar_calibration sonar_calibration_gui.py \
-  /你的标注输出目录/session01 \
-  /你的新bag输出目录/文件名_gui_35ms.bag
+  /jl/data/sonar_camera_20261203/labels/sonar_camera_20261203_193428_224 \
+  /jl/data/sonar_camera_20261203/converted_bags/sonar_camera_20261203_193428_224_gui_35ms.bag
 ```
 
 使用 `Next` / `Next10` 选帧，在 Raw Sonar Image 点击已确定编号的螺栓回波并输入编号，检查投影后点击 `Mark Good`。不同 bag 建议使用不同输出目录；`Prev Good` / `Next Good` 回看已保存帧。标点自动保存，`Mark Good` 还会保存该帧图像和声呐消息，`Print` 导出面板图片。
 
 靶标默认为 DICT_4X4_250、11×8 格、格长 45 mm、标记边长 33.75 mm。螺栓编号和黑格位置在包内 `src/imaging_sonar_calibration/calibration.py` 的 `init_charuco_sonar()` 中定义，必须与实物一致。GUI 解码遵循官方旧消息顺序，并使用真实波束角度绘图。
 
-当前 GUI 逐帧求解外参，尚不包含跨帧、跨 bag 联合优化及最终外参导出。请保存 Good 帧和标注供后续联合求解。
+GUI 本身逐帧求解。完成 Good 帧标注后，使用命令行脚本联合求解：
+
+```bash
+rosrun imaging_sonar_calibration calibrate_extrinsics.py \
+  /jl/data/sonar_camera_20261203/labels
+```
+
+默认生成该目录的 `extrinsics.yaml`，包含相机到声呐的旋转矩阵、米制平移、4×4 变换及逐帧训练误差。已有输出不会覆盖，可用 `--output` 指定其他文件。变换定义为 `P_sonar = R * P_camera + t`。
+
+支持多个标注目录作为输入，此时必须指定 `--output`；安装关系、标定板定义及声呐分辨率需一致。至少需要三个有效 Good 帧及总计六个对应点。`--init-rvec RX RY RZ` 接收弧度制 Rodrigues 向量，`--init-tvec TX TY TZ` 接收米制平移，默认值与 GUI 的初始猜测一致，并非设备实测值。
+
+脚本使用全部有效 Good 帧拟合，报告的是训练误差；仍需用合理的不同初值及独立姿态验证结果。原求解器的返回值不包含优化器收敛状态，脚本不会将有限数值或低残差标记为已验证的标定成功。
 
 ## 固定的第三方源码
 
