@@ -13,9 +13,16 @@ find_package(catkin REQUIRED COMPONENTS
 
 catkin_python_setup()
 
-catkin_package()
+catkin_package(CATKIN_DEPENDS
+  charuco_utils cv_bridge marine_acoustic_msgs rosbag rospy sensor_msgs tf
+)
 
 catkin_install_python(PROGRAMS
   scripts/sonar_calibration_gui.py
+  scripts/prepare_gui_bags.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+)
+
+install(DIRECTORY config/
+  DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}/config
 )

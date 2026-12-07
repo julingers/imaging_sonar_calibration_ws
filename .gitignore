@@ -1,24 +1,25 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
+# Generated catkin files and machine-specific paths.
+/build/
+/devel/
+/install/
+/.catkin_workspace
+/src/CMakeLists.txt
 
-# Packaging / distribution
-build/
-dist/
-*.egg-info/
-.eggs/
-develop-eggs/
-wheels/
-
-# Catkin artifacts
-devel/
-install/
-logs/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# ROS bag temp files
+# Local data, results and logs.
+/data/
+/results/
+/outputs/
+/logs/
+*.bag
 *.bag.active
 *.bag.orig
+*.pkl
+*.log
+core
+core.*
+
+# Python and notebooks.
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/

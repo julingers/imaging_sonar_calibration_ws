@@ -1,0 +1,6 @@
+<launch>
+    <node name="charuco_utils" pkg="charuco_utils" type="publish_detections.py" output="screen"  respawn="false">
+        <remap from="/camera_info" to="/raven/stereo/right/camera_info" />
+        <remap from="/image" to="/raven/stereo/right/image_raw" />
+    </node>
+</launch>

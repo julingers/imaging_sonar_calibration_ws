@@ -1,0 +1,14 @@
+.git
+build
+devel
+install
+data
+results
+outputs
+logs
+src/CMakeLists.txt
+**/__pycache__
+**/*.pyc
+**/*.bag
+**/*.pkl
+**/*.log

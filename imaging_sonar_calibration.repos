@@ -1,9 +1,0 @@
-repositories:
-  charuco_utils:
-    type: git
-    url: git@gitlab.com:apl-ocean-engineering/camera_calibration/charuco_utils.git
-    version: main
-  marine_msgs:
-    type: git
-    url: https://github.com/apl-ocean-engineering/marine_msgs.git
-    version: main

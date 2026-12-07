@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>charuco_utils</name>
+  <version>0.0.0</version>
+  <description>The charuco_utils package</description>
+
+  <maintainer email="lindzey@uw.edu">Laura Lindzey</maintainer>
+
+  <license>BSD</license>
+
+  <author email="lindzey@uw.edu">Laura Lindzey</author>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  <depend>apl_msgs</depend>
+  <depend>cv_bridge</depend>
+  <depend>image_geometry</depend>
+  <depend>rospy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>tf</depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+
+</package>
