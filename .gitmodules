@@ -1,0 +1,3 @@
+[submodule "src/imaging_sonar_calibration"]
+	path = src/imaging_sonar_calibration
+	url = git@github.com:julingers/imaging_sonar_calibration.git

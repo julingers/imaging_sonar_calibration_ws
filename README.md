@@ -1,6 +1,6 @@
 # Imaging Sonar Calibration
 
-相机与成像声呐外参标定的 ROS 1 catkin 工作空间。此仓库根目录就是工作空间，可直接 clone 后构建。
+相机与成像声呐外参标定的 ROS 1 catkin 工作空间。此仓库根目录就是工作空间，项目包通过 Git 子模块管理。
 
 ## 目录
 
@@ -10,7 +10,7 @@
 ├── README.md
 ├── LICENSE.txt
 └── src/
-    ├── imaging_sonar_calibration/
+    ├── imaging_sonar_calibration/    # 独立 Git 子模块
     │   ├── scripts/                  # bag 转换与 GUI
     │   ├── src/                      # 标定算法
     │   ├── config/                   # 相机内参
@@ -24,7 +24,17 @@
         └── marine_acoustic_msgs/
 ```
 
-第三方源码随仓库保存，无需 submodule、vcs import、外部软链接或另一个工作空间。`build/`、`devel/`、`install/`、bag、标注、日志均不提交 Git。
+`src/imaging_sonar_calibration` 是独立仓库，父仓库只记录它的固定提交。`third_party` 的三个依赖包仍直接由父仓库管理。`build/`、`devel/`、`install/`、bag、标注、日志均不提交 Git。
+
+首次获取完整工作空间：
+
+```bash
+git clone --recurse-submodules git@github.com:julingers/imaging_sonar_calibration_ws.git
+```
+
+已 clone 的工作空间执行 `git submodule update --init --recursive`。切换父仓库提交后也执行该命令，将子模块切换到对应版本。
+
+修改项目包时，先在 `src/imaging_sonar_calibration` 中提交并推送，再回到工作空间根目录执行 `git add src/imaging_sonar_calibration`，提交并推送更新后的子模块引用。
 
 ## 构建：已有 Ubuntu 20.04 / ROS Noetic 环境
 
@@ -39,7 +49,7 @@ sudo apt-get install -y build-essential cmake \
   ros-noetic-rosbag-migration-rule ros-noetic-tf
 
 # 将路径换成实际 clone 的目录；容器内示例：
-cd /jl/imaging_sonar_calibration_clean
+cd /jl/imaging_sonar_calibration_ws
 source /opt/ros/noetic/setup.bash
 catkin_make -DPYTHON_EXECUTABLE=/usr/bin/python3 -j4
 source devel/setup.bash
