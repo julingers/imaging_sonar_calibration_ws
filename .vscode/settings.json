@@ -1,3 +1,9 @@
 {
-    "cmake.sourceDirectory": "/jl/imaging_sonar_calibration_ws/src"
+    "cmake.sourceDirectory": "/jl/imaging_sonar_calibration_ws/src",
+    "python.defaultInterpreterPath": "/usr/bin/python3",
+    "python.analysis.extraPaths": [
+        "/opt/ros/noetic/lib/python3/dist-packages",
+        "/jl/imaging_sonar_calibration_ws/devel/lib/python3/dist-packages"
+    ],
+    "python-envs.defaultEnvManager": "ms-python.python:system"
 }

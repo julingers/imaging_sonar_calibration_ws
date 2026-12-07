@@ -98,13 +98,13 @@ docker run --rm -it \
 
 ## 数据处理脚本
 
-脚本位于子模块的 `scripts/`。当前 CMake 仅注册了 GUI；其他脚本通过系统 Python 直接执行。
+脚本位于子模块的 `scripts/`。CMake 注册了 GUI 和 `data_gen_bags.py`；内参标定及视频导出脚本通过系统 Python 直接执行。
 
 | 脚本 | 当前用途与状态 |
 |---|---|
 | `calibrate_intrinsics.py` | 从原始 bag 的相机图像标定内参，输入、输出路径目前在代码中设置 |
 | `data_export_videos.py` | 按 35 ms 阈值配对相机和声呐显示图，导出视频与配对 CSV；路径在代码中设置 |
-| `data_gen_bags.py` | 预留的 GUI bag 转换入口，目前为空文件，尚不能执行转换 |
+| `data_gen_bags.py` | 填充内参、按时间戳配对原始声光数据，转换为 GUI 使用的 SonarImage 消息并生成新 bag |
 | `sonar_calibration_gui.py` | 人工标注声学点并进行逐帧外参估计 |
 
 内参标定示例（先检查脚本中的输入目录、输出目录、话题和板参数）：
@@ -118,16 +118,29 @@ mkdir -p /jl/tmp
 
 视频导出额外需要 `ffmpeg` 和 `ros-noetic-message-filters`。安装后检查脚本中的 `SOURCE`、`OUT`，通过 `/usr/bin/python3` 执行；当前 Dockerfile 没有专门安装视频导出所需的 ffmpeg。
 
-## GUI bag 数据约定
+## 生成 GUI bag
 
-此前工作区的 `prepare_gui_bags.py` 已不在当前子模块中。下面是后续 `data_gen_bags.py` 应实现的数据约定，尚未代表当前已有可运行的转换入口：
+构建并加载工作空间环境后执行：
+
+```bash
+rosrun imaging_sonar_calibration data_gen_bags.py \
+  /jl/data/sonar_camera_20261203 \
+  --camera-info "$(rospack find imaging_sonar_calibration)/config/camera_640x480_underwater.yaml" \
+  --output-dir /jl/data/sonar_camera_20261203/convert_bag \
+  --slop-ms 35
+```
+
+输入可为一个或多个 `.bag` 文件或目录，目录只读取当前层的 `.bag`。默认输入话题为 `/usb_cam/image_raw` 和 `/sonar_oculus_node/ping`，可用 `--camera-topic`、`--ping-topic` 修改。输出目录应与原始数据分开。脚本逐个读取 bag，每次将该 bag 的相机与 ping 消息加载到内存，长 bag 需要相应内存。
+
+处理规则：
 
 - 按声呐时间顺序，为每帧匹配阈值内最近且未使用的相机帧；`35 ms` 是最大允许时间差，不是固定时间偏移。
 - 保留原图像像素和两台传感器的 `header.stamp`，填充有效 `CameraInfo`，不预先去畸变。
 - 角度为原始 `bearings * pi / 18000`，保留非均匀波束角。距离使用采样中心 `(index + 0.5) * range_resolution`，未做实测距离偏移修正。
 - 原始 Oculus 强度按距离×波束解码，再按官方旧版 `SonarImage` 的波束优先顺序序列化。仅支持当前驱动使用的紧密排列单字节强度数据。
 - 为适配 GUI 顺序配对，bag 记录时间依次为声呐时间、加 1 ns 的 CameraInfo、加 2 ns 的相机图像；采集时间戳不修改。
-- 输出新 bag、配对时间差 CSV 和转换摘要，避免覆盖原始数据。
+- 输出 `*_gui_35ms.bag` 和批次 `summary.json`，不生成配对 CSV；阈值改变时文件名相应改变。每个 bag 写完后，用 GUI 的配对函数读回，核对内参、时间戳、图像字节和声呐数据。
+- 已存在的最终 bag、摘要或 `.partial.bag` 均不会覆盖。转换失败时保留部分输出供排查，重试请使用新输出目录。原始 bag 始终只读。
 
 输出话题与 GUI 默认值一致：
 
